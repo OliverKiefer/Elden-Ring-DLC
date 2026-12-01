@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elden Ring: Shadow of the Erdtree — Faith Build &amp; Item Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Hidden Global File Input for Quick Card Image Upload -->
+<input type="file" id="global-image-input" accept="image/*" style="display: none;" onchange="handleGlobalImageSelected(event)">
+
+<div class="container">
+  <!-- Header & Live Dashboard -->
+  <header class="header-panel">
+    <div class="header-top">
+      <div class="title-group">
+        <div class="eyebrow">✦ Elden Ring: Shadow of the Erdtree ✦</div>
+        <h1>Faith Build &amp; Item Tracker</h1>
+        <p class="subtitle">Pure Faith / Incantation Build (Prophet) — Minden tárgykártyán dedikált képtartó kerettel (kattints vagy húzz rá képet).</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="openItemModal()">+ Új tárgy hozzáadása</button>
+        <button class="btn" onclick="openJsonModal()">⇄ JSON Import / Export</button>
+        <button class="btn btn-danger" onclick="openResetModal()">↺ Alaphelyzetbe állítás</button>
+      </div>
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-meta">
+        <span class="progress-label">Összesített Faith Build előrehaladás</span>
+        <span class="progress-stats" id="overall-progress-text">0 / 25 megszerezve (0%)</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="overall-progress-bar"></div>
+      </div>
+      <div class="quick-counters" id="quick-counters"></div>
+    </div>
+  </header>
+
+  <!-- Interactive Stats & Leveling Planner -->
+  <section class="planner-panel" id="stats-planner-section">
+    <div class="planner-header" onclick="togglePlanner()">
+      <div class="planner-title">
+        <span>⚔️</span>
+        <h2>Stats &amp; Leveling Tervező (Prophet — Pure Faith / Incantation Build)</h2>
+      </div>
+      <div class="level-badges">
+        <span class="level-pill">Jelenlegi RL: <strong id="current-rl">7</strong></span>
+        <span class="level-pill">Cél RL (<span id="target-preset-name">LV 150</span>): <strong id="target-rl">150</strong></span>
+        <span class="level-pill">Hátralévő pont: <strong id="remaining-pts">143</strong></span>
+        <span class="level-pill" id="planner-toggle-icon">▼</span>
+      </div>
+    </div>
+
+    <div class="planner-body" id="planner-body">
+      <!-- Milestone Presets & Hybrid Toggle -->
+      <div class="presets-toolbar">
+        <div class="preset-group">
+          <span class="preset-label">Cél mérföldkő:</span>
+          <button type="button" class="preset-btn" data-preset="lv7" onclick="applyPreset('lv7')">Kezdő (LV 7)</button>
+          <button type="button" class="preset-btn" data-preset="lv25" onclick="applyPreset('lv25')">LV 25</button>
+          <button type="button" class="preset-btn" data-preset="lv50" onclick="applyPreset('lv50')">LV 50</button>
+          <button type="button" class="preset-btn" data-preset="lv100" onclick="applyPreset('lv100')">LV 100</button>
+          <button type="button" class="preset-btn active" data-preset="lv150" onclick="applyPreset('lv150')">LV 150 (Cél)</button>
+        </div>
+
+        <label class="hybrid-toggle" id="hybrid-toggle-label" title="Megemeli a Strength és Dexterity célértékeket a Blasphemous Blade (STR 22, DEX 15) és az Euporia (STR 16, DEX 16) használatához.">
+          <input type="checkbox" id="hybrid-checkbox" onchange="toggleWeaponHybrid(this.checked)">
+          <span>🗡️ Weapon Hybrid opció (STR 22 / DEX 16 — Blasphemous Blade &amp; Euporia)</span>
+        </label>
+      </div>
+
+      <div class="planner-main-grid">
+        <div>
+          <div class="stats-grid" id="stats-grid"></div>
+        </div>
+
+        <div class="blessings-column">
+          <div class="blessing-card">
+            <div class="blessing-top">
+              <div>
+                <div class="blessing-title">Scadutree Blessing</div>
+                <div class="blessing-desc">DLC sebzés és sebzés-ellenállás szorzó (0–20).</div>
+              </div>
+              <div class="stepper">
+                <button type="button" onclick="updateBlessing('scadu', -1)" aria-label="Csökkentés">-</button>
+                <span id="scadu-val">0</span>
+                <button type="button" onclick="updateBlessing('scadu', 1)" aria-label="Növelés">+</button>
+              </div>
+            </div>
+            <input type="range" class="blessing-slider" id="scadu-slider" min="0" max="20" value="0" oninput="setBlessing('scadu', this.value)">
+          </div>
+
+          <div class="blessing-card">
+            <div class="blessing-top">
+              <div>
+                <div class="blessing-title">Revered Spirit Ash Blessing</div>
+                <div class="blessing-desc">DLC Spirit Ash és Torrent erősítés (0–10).</div>
+              </div>
+              <div class="stepper">
+                <button type="button" onclick="updateBlessing('ash', -1)" aria-label="Csökkentés">-</button>
+                <span id="ash-val">0</span>
+                <button type="button" onclick="updateBlessing('ash', 1)" aria-label="Növelés">+</button>
+              </div>
+            </div>
+            <input type="range" class="blessing-slider" id="ash-slider" min="0" max="10" value="0" oninput="setBlessing('ash', this.value)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Prophet Reference Table -->
+      <div class="prophet-table-wrap">
+        <table class="prophet-table">
+          <thead>
+            <tr>
+              <th>Attribute (Ajánlott kezdőkaszt: Prophet)</th>
+              <th>Kezdő (LV 7)</th>
+              <th>LV 25</th>
+              <th>LV 50</th>
+              <th>LV 100</th>
+              <th>LV 150 (Pure Caster)</th>
+              <th>LV 150 + Weapon Hybrid</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Vigor</td><td>10</td><td>18</td><td>25</td><td>40</td><td>60</td><td>60</td></tr>
+            <tr><td>Mind</td><td>14</td><td>18</td><td>22</td><td>28</td><td>30</td><td>30</td></tr>
+            <tr><td>Endurance</td><td>8</td><td>8</td><td>10</td><td>15</td><td>18</td><td>18</td></tr>
+            <tr><td>Strength</td><td>11</td><td>11</td><td>11</td><td>11</td><td>11</td><td><strong>22</strong> (Blasphemous Blade)</td></tr>
+            <tr><td>Dexterity</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td><strong>16</strong> (Euporia)</td></tr>
+            <tr><td>Intelligence</td><td>7</td><td>7</td><td>7</td><td>7</td><td>7</td><td>7</td></tr>
+            <tr class="faith-row"><td>Faith</td><td>16</td><td>24</td><td>35</td><td>60</td><td>80</td><td>80</td></tr>
+            <tr><td>Arcane</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Category Tabs & Search/Source/Status Filters -->
+  <section class="controls-panel">
+    <div class="category-tabs" id="category-tabs"></div>
+
+    <div class="filters-row">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Keresés név, helyszín, boss, útvonal vagy hatás alapján..." oninput="handleSearch(this.value)">
+      </div>
+
+      <div class="pill-groups">
+        <div class="status-pills" id="source-pills">
+          <button type="button" class="status-pill active" data-source="all" onclick="setSourceFilter('all')">Minden forrás</button>
+          <button type="button" class="status-pill" data-source="DLC" onclick="setSourceFilter('DLC')">Shadow of the Erdtree</button>
+          <button type="button" class="status-pill" data-source="Base Game" onclick="setSourceFilter('Base Game')">Base Game</button>
+        </div>
+
+        <div class="status-pills" id="status-pills">
+          <button type="button" class="status-pill active" data-status="all" onclick="setStatusFilter('all')">Összes állapot</button>
+          <button type="button" class="status-pill" data-status="missing" onclick="setStatusFilter('missing')">Még hiányzik</button>
+          <button type="button" class="status-pill" data-status="collected" onclick="setStatusFilter('collected')">Megszerezve</button>
+          <button type="button" class="status-pill" data-status="boss" onclick="setStatusFilter('boss')">Boss szükséges</button>
+          <button type="button" class="status-pill" data-status="noimage" onclick="setStatusFilter('noimage')">🖼️ Kép nélküliek</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Items Grid -->
+  <main class="items-grid" id="items-grid"></main>
+</div>
+
+<!-- Add / Edit Item Modal -->
+<div class="modal-backdrop" id="item-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="item-modal-title">Új tárgy hozzáadása</h2>
+      <button type="button" class="close-btn" onclick="closeModal('item-modal')">&times;</button>
+    </div>
+    <form id="item-form" onsubmit="saveItemForm(event)">
+      <input type="hidden" id="edit-item-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="f-name">Tárgy neve *</label>
+          <input type="text" id="f-name" required placeholder="pl. Fire Knight's Greatsword">
+        </div>
+        <div class="form-group">
+          <label for="f-subtitle">Alcím / Szerep</label>
+          <input type="text" id="f-subtitle" placeholder="pl. Best Colossal Faith Weapon">
+        </div>
+        <div class="form-group">
+          <label for="f-category">Kategória *</label>
+          <select id="f-category" required>
+            <option value="Weapons">Weapons</option>
+            <option value="Sacred Seals">Sacred Seals</option>
+            <option value="Incantations">Incantations</option>
+            <option value="Buffs">Buffs</option>
+            <option value="Armor">Armor</option>
+            <option value="Ashes of War">Ashes of War</option>
+            <option value="Talismans">Talismans</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-source">Forrás (DLC / Base Game) *</label>
+          <select id="f-source" required>
+            <option value="DLC">Shadow of the Erdtree (DLC)</option>
+            <option value="Base Game">Base Game</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-fp">FP Költség (opcionális)</label>
+          <input type="text" id="f-fp" placeholder="pl. 28 FP">
+        </div>
+        <div class="form-group">
+          <label for="f-collected">Állapot</label>
+          <select id="f-collected">
+            <option value="false">Még hiányzik</option>
+            <option value="true">Megszerezve</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f-image-url">Kép URL vagy helyi útvonal (pl. images/kard.png)</label>
+          <input type="text" id="f-image-url" placeholder="images/blasphemous-blade.png vagy https://...">
+        </div>
+        <div class="form-group">
+          <label for="f-image-file">Vagy tölts fel képfájlt (PNG/JPG/WEBP)</label>
+          <input type="file" id="f-image-file" accept="image/*">
+        </div>
+        <div class="form-group full">
+          <label for="f-req">Mi kell hozzá (Követelmények &amp; Hatás) *</label>
+          <input type="text" id="f-req" required placeholder="pl. Faith 36 | 28 FP | 1 Memory Slot — Villám dárdák">
+        </div>
+        <div class="form-group full">
+          <label for="f-location">Hol van (Régió &amp; Pontos alhelyszín) *</label>
+          <input type="text" id="f-location" required placeholder="pl. Ancient Ruins of Rauh — Scorpion River Catacombs">
+        </div>
+        <div class="form-group full">
+          <label for="f-howto">Hogyan jutok oda (Útvonal lépésről lépésre) *</label>
+          <textarea id="f-howto" rows="2" required placeholder="pl. Ancient Ruins Base Grace-től délnyugatra..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label for="f-boss">Kit kell megölni hozzá (Hagyd üresen, ha nem kell boss)</label>
+          <input type="text" id="f-boss" placeholder="pl. Messmer the Impaler">
+        </div>
+        <div class="form-group full">
+          <label for="f-synergy">Build szinergia / Tipp</label>
+          <textarea id="f-synergy" rows="2" placeholder="pl. Godfrey Icon + Lightning Scorpion Charmmal brutális DPS..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('item-modal')">Mégse</button>
+        <button type="submit" class="btn btn-primary">Mentés</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Image URL / Path Modal -->
+<div class="modal-backdrop" id="image-url-modal">
+  <div class="modal-box" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2 id="image-url-modal-title">Kép URL vagy helyi útvonal</h2>
+      <button type="button" class="close-btn" onclick="closeModal('image-url-modal')">&times;</button>
+    </div>
+    <form onsubmit="saveImageUrlForm(event)">
+      <input type="hidden" id="url-modal-item-id">
+      <div class="json-hint">
+        Megadhatsz internetes kép-linket (<code>https://...</code>), vagy ha a HTML fájl mellé csinálsz egy <code>images/</code> mappát, beírhatod a fájl nevét is (pl. <code>images/euporia.png</code>).
+      </div>
+      <div class="form-group full">
+        <label for="url-modal-input">Kép elérési útja / URL</label>
+        <input type="text" id="url-modal-input" placeholder="images/blasphemous-blade.png vagy https://...">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('image-url-modal')">Mégse</button>
+        <button type="submit" class="btn btn-primary">Kép mentése</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="modal-backdrop" id="lightbox-modal">
+  <div class="modal-box lightbox-box">
+    <div class="modal-header">
+      <h2 id="lightbox-title">Tárgy előnézet</h2>
+      <button type="button" class="close-btn" onclick="closeModal('lightbox-modal')">&times;</button>
+    </div>
+    <img id="lightbox-img" class="lightbox-img" src="" alt="">
+    <p id="lightbox-subtitle" style="color: var(--text-muted); font-size: 0.85rem;"></p>
+  </div>
+</div>
+
+<!-- JSON Import / Export Modal -->
+<div class="modal-backdrop" id="json-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>JSON Import / Export</h2>
+      <button type="button" class="close-btn" onclick="closeModal('json-modal')">&times;</button>
+    </div>
+    <div class="json-hint">
+      <strong>Tipp:</strong> A feltöltött képeket és a megszerzett tárgyakat is tartalmazza! Kattints a <strong>„Hozzáfűzés a meglévőkhöz”</strong> gombra, ha új tárgyakat adsz hozzá, vagy a <strong>„Teljes csere”</strong> gombra biztonsági mentés visszaállításához.
+    </div>
+    <div class="form-group full">
+      <label for="json-textarea">Tracker JSON adat</label>
+      <textarea id="json-textarea" rows="10" style="font-family: monospace; font-size: 0.8rem;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="copyJsonToClipboard()">📋 Másolás vágólapra</button>
+      <button type="button" class="btn btn-primary" onclick="importJson(false)">+ Hozzáfűzés a meglévőkhöz</button>
+      <button type="button" class="btn btn-danger" onclick="importJson(true)">↻ Teljes csere</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div class="modal-backdrop" id="reset-modal">
+  <div class="modal-box" style="max-width: 450px;">
+    <div class="modal-header">
+      <h2>Alaphelyzetbe állítás</h2>
+      <button type="button" class="close-btn" onclick="closeModal('reset-modal')">&times;</button>
+    </div>
+    <p style="color: var(--text-muted); font-size: 0.92rem;">
+      Biztosan visszaállítod az összes tárgyat, feltöltött képet, pipát és statot az eredeti alapértelmezett Faith Build listára?
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal('reset-modal')">Mégse</button>
+      <button type="button" class="btn btn-danger" onclick="confirmReset()">Igen, visszaállítom</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<script src="js/js.js"></script>
+</body>
+</html>
