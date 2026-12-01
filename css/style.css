@@ -1329,3 +1329,265 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* ============================================================
+       AUTH GATE & USER ACCOUNT BAR (Tarnished Fiók)
+       ============================================================ */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(212, 175, 55, 0.14) 0%, rgba(11, 12, 16, 0.96) 65%),
+        #08090d;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 3000;
+      overflow-y: auto;
+    }
+
+    .auth-gate.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      background: linear-gradient(180deg, #161a24 0%, #0f1219 100%);
+      border: 1px solid var(--gold-border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 460px;
+      padding: 1.75rem;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 36px rgba(212, 175, 55, 0.15);
+      position: relative;
+      margin: auto;
+    }
+
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    }
+
+    .auth-brand {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .auth-brand .eyebrow {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--gold-primary);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .auth-brand h2 {
+      font-size: 1.45rem;
+      color: var(--gold-bright);
+    }
+
+    .auth-brand p {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      background: var(--bg-input);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 0.3rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .auth-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.52rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .auth-tab.active {
+      background: rgba(212, 175, 55, 0.2);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .auth-error {
+      background: var(--crimson-bg);
+      border: 1px solid var(--crimson-border);
+      color: #ffb3b3;
+      font-size: 0.82rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+
+    .auth-error.show {
+      display: block;
+    }
+
+    .auth-remember {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .auth-remember input {
+      accent-color: var(--gold-primary);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .saved-accounts-box {
+      margin-top: 1.1rem;
+      padding-top: 0.95rem;
+      border-top: 1px solid rgba(212, 175, 55, 0.18);
+    }
+
+    .saved-accounts-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-primary);
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .saved-account-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-sm);
+      padding: 0.48rem 0.75rem;
+      margin-bottom: 0.4rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .saved-account-pill:hover {
+      border-color: var(--gold-bright);
+      background: #171b26;
+    }
+
+    .saved-account-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .saved-account-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .saved-account-email {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    /* User Profile Bar at top of Header */
+    .user-profile-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(10, 11, 15, 0.82);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .user-identity {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .user-crest {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(143, 115, 34, 0.12));
+      border: 1px solid var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-family: 'Cinzel', serif;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .user-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-display-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .user-email-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .sync-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .sync-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: #9ae6b4;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .sync-badge.saving {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--gold-border-strong);
+      color: var(--gold-bright);
+    }

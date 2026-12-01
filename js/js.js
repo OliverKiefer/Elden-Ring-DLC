@@ -1,20 +1,4 @@
-/**
-   * ============================================================================
-   * ÚTMUTATÓ KÉPEK BEÁLLÍTÁSÁHOZ A KÓDBAN (3. MÓD):
-   * Ha letöltöd ezt a HTML fájlt a gépedre, hozz létre mellette egy "images"
-   * nevű mappát, tedd bele a letöltött fegyver/pecsét/varázslat képeket, majd
-   * lentebb a DEFAULT_ITEMS listában írd be az elérési utat az `image: ""` mezőbe!
-   * Példa:
-   *   image: "images/blasphemous-blade.png",
-   *   image: "images/euporia.png",
-   *
-   * VAGY: egyszerűen nyisd meg az oldalt a böngészőben, és kattints bármelyik
-   * kártya felső képkeretére (vagy húzd rá a letöltött képfájlt), és a böngésző
-   * automatikusan optimalizálja és elmenti!
-   * ============================================================================
-   */
-
-  const CATEGORIES = [
+const CATEGORIES = [
     "Összes",
     "Weapons",
     "Sacred Seals",
@@ -35,6 +19,12 @@
     "Ashes of War",
     "Talismans"
   ];
+
+  const STORAGE_KEY = "sote_faith_tracker_v3";
+  const DB_NAME = "SoteFaithTrackerDB";
+  const DB_VERSION = 1;
+  const USERS_LS_KEY = "sote_faith_users_mirror_v1";
+  const SESSION_LS_KEY = "sote_faith_session_v1";
 
   const PROPHET_PRESETS = {
     lv7: {
@@ -60,482 +50,319 @@
   };
 
   const DEFAULT_STATS = [
-    { key: "vigor", name: "Vigor", current: 10, target: 60, highlight: false },
-    { key: "mind", name: "Mind", current: 14, target: 30, highlight: false },
-    { key: "endurance", name: "Endurance", current: 8, target: 18, highlight: false },
-    { key: "strength", name: "Strength", current: 11, target: 11, highlight: false },
-    { key: "dexterity", name: "Dexterity", current: 10, target: 10, highlight: false },
-    { key: "intelligence", name: "Intelligence", current: 7, target: 7, highlight: false },
+    { key: "vigor", name: "Vigor", current: 10, target: 60 },
+    { key: "mind", name: "Mind", current: 14, target: 30 },
+    { key: "endurance", name: "Endurance", current: 8, target: 18 },
+    { key: "strength", name: "Strength", current: 11, target: 11 },
+    { key: "dexterity", name: "Dexterity", current: 10, target: 10 },
+    { key: "intelligence", name: "Intelligence", current: 7, target: 7 },
     { key: "faith", name: "Faith", current: 16, target: 80, highlight: true },
-    { key: "arcane", name: "Arcane", current: 10, target: 10, highlight: false }
+    { key: "arcane", name: "Arcane", current: 10, target: 10 }
   ];
 
-  // Category-specific custom SVG silhouettes for empty image slots
   const CATEGORY_SILHOUETTES = {
-    "Weapons": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M48 8L56 16L24 48L16 40L48 8Z"/>
-        <path d="M13 37L27 51"/>
-        <path d="M18 46L10 54"/>
-        <circle cx="9" cy="55" r="2.5"/>
-        <path d="M43 13L51 21"/>
-      </svg>`,
-    "Sacred Seals": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="32" cy="24" r="14"/>
-        <circle cx="32" cy="24" r="7"/>
-        <path d="M32 6V10M32 38V58M14 24H18M46 24H50"/>
-        <path d="M24 48C28 44 36 44 40 48"/>
-      </svg>`,
-    "Incantations": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 12H46V52H18V12Z"/>
-        <path d="M14 12H50M14 52H50"/>
-        <path d="M32 20C36 26 40 29 40 34C40 39 36 43 32 43C28 43 24 39 24 34C24 31 26 28 28 26C28 29 30 30 31 30C30 26 32 22 32 20Z"/>
-      </svg>`,
-    "Buffs": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M32 8L37 22L52 24L40 34L44 49L32 41L20 49L24 34L12 24L27 22L32 8Z"/>
-        <circle cx="32" cy="30" r="5"/>
-      </svg>`,
-    "Armor": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 14L32 10L44 14L52 24L46 30L42 26V52H22V26L18 30L12 24L20 14Z"/>
-        <path d="M27 12L32 20L37 12"/>
-        <path d="M22 38H42"/>
-      </svg>`,
-    "Ashes of War": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M32 10C22 18 18 28 22 38C25 46 32 52 32 52C32 52 39 46 42 38C46 28 42 18 32 10Z"/>
-        <path d="M32 22V42M24 32H40"/>
-      </svg>`,
-    "Talismans": `
-      <svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M24 10H40"/>
-        <path d="M32 10V18"/>
-        <polygon points="32,18 48,36 32,54 16,36"/>
-        <circle cx="32" cy="36" r="6"/>
-      </svg>`
+    "Weapons": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M50 10L18 42M50 10L44 10L14 40M50 10L50 16L20 46M13 39L21 47M16 44L9 51M7 53L11 49" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    "Sacred Seals": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="32" cy="24" r="12"/><circle cx="32" cy="24" r="5"/><path d="M25 34C22 42 26 52 32 54C38 52 42 42 39 34" stroke-linecap="round"/></svg>`,
+    "Incantations": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="16" y="12" width="32" height="40" rx="3"/><path d="M32 20L35 28L43 31L35 34L32 42L29 34L21 31L29 28Z" stroke-linejoin="round"/></svg>`,
+    "Buffs": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="32" cy="32" r="14"/><path d="M32 10V16M32 48V54M10 32H16M48 32H54M17 17L21 21M43 43L47 47M47 17L43 21M21 43L17 47" stroke-linecap="round"/></svg>`,
+    "Armor": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 14L32 18L42 14L50 22L46 32L42 29V50H22V29L18 32L14 22L22 14Z" stroke-linejoin="round"/></svg>`,
+    "Ashes of War": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M32 10L46 28L32 54L18 28L32 10Z" stroke-linejoin="round"/><path d="M32 18V44M24 28H40" stroke-linecap="round"/></svg>`,
+    "Talismans": `<svg class="pedestal-silhouette" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="32,10 50,32 32,54 14,32"/><circle cx="32" cy="32" r="7"/></svg>`
   };
 
-  // Complete preloaded database (all 18 items from screenshots + essential SotE Faith items)
   const DEFAULT_ITEMS = [
-    // ==================== WEAPONS (4) ====================
     {
-      id: "wpn-blasphemous",
-      name: "Blasphemous Blade",
-      subtitle: "Best Overall Faith Weapon",
-      category: "Weapons",
-      source: "Base Game",
-      image: "",
-      fpCost: "30 FP",
-      requirements: "Strength 22, Dexterity 15, Faith 21 | Greatsword; a Taker's Flames skill gyógyít találatkor, és minden öléskor HP-t tölt vissza.",
-      location: "Roundtable Hold — Enia (Remembrance of the Blasphemous)",
-      howToGet: "Teljesítsd a Volcano Manor bérgyilkos-megbízásokat vagy járd végig a kazamatát az Audience Pathway Grace-ig, győzd le a bosst, majd váltsd be a Remembrance-t Eniánál.",
-      bossRequired: "God-Devouring Serpent / Rykard, Lord of Blasphemy",
-      bossNote: "",
-      synergy: "Fire Scorpion Charm + Godfrey Icon + Golden Vow mellett szinte megállíthatatlan PvE fegyver.",
-      collected: false
-    },
-    {
-      id: "wpn-euporia",
-      name: "Euporia",
-      subtitle: "Best Pure Faith Weapon (DLC)",
-      category: "Weapons",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "25 FP",
-      requirements: "Strength 16, Dexterity 16, Faith 24 | Twinblade; folyamatos találatokkal feltöltődik a penge, ami brutális Holy sebzést ad.",
-      location: "Enir-Ilim — Rejtett alsó szentély (Belurat felett)",
-      howToGet: "A Sealing Tree elégetése után indulj a Spiral Rise Grace-től lefelé a lépcsőkön, ugorj ki az ablakon a külső párkányokra, ugorj át a szakadékon a tetőre, majd két egymást követő lifttel menj le a rejtett templomba.",
-      bossRequired: "Messmer the Impaler és Romina, Saint of the Bud",
-      bossNote: "",
-      synergy: "Enir-Ilim megnyitásához kell Messmer és Romina legyőzése; maga a fegyver előtt csak Horned Warriorok vannak.",
-      collected: false
-    },
-    {
-      id: "wpn-fire-knight-gs",
-      name: "Fire Knight's Greatsword",
-      subtitle: "Best Colossal Sword for Flame Art (DLC)",
-      category: "Weapons",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Strength 22, Dexterity 18, Faith 12 | Colossal Sword; veleszületett Fire sebzés + gyors R1 mozdulatsor + infúziózható.",
-      location: "Scadu Altus — Shadow Keep (Specimen Storehouse)",
-      howToGet: "A Shadow Keep belső könyvtárában és hídjain járőröző nagykardos Fire Knight lovagokból farmolható ki (használj Silver-Pickled Fowl Footot vagy Silver Scarabot).",
-      bossRequired: "Golden Hippopotamus (Shadow Keep kapuőrző)",
-      bossNote: "",
-      synergy: "Flame Art affinitással és a Flame Spear Ash of Warral kombinálva B Faith skálázást és hatalmas tűzsebzést kap.",
-      collected: false
-    },
-    {
-      id: "wpn-black-steel-hammer",
-      name: "Black Steel Greathammer",
-      subtitle: "Best Sacred Guard Counter Weapon (DLC)",
-      category: "Weapons",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Strength 25, Dexterity 11, Faith 17 | Greathammer; Guard Counter támadáskor extra szent robbanást idéz elő.",
-      location: "Gravesite Plain — Church of Consolation",
-      howToGet: "A Scorched Ruins Grace-től délkeletre a sziklafal mentén lovagolj el a Church of Consolation templomig; a bent álló Black Knight garantáltan dobja első legyőzésre.",
-      bossRequired: "",
-      bossNote: "Nem kell boss (a templomban álló Black Knight 100%-ban dobja)",
-      synergy: "Sacred Blade Ash of Warral és Two-Handed Sword Talisman-nal elképesztő Stance-törő Holy fegyver.",
-      collected: false
-    },
-
-    // ==================== SACRED SEALS (3) ====================
-    {
-      id: "seal-godslayer",
+      id: "godslayers-seal",
       name: "Godslayer's Seal",
       subtitle: "Best Mid-Game Faith Seal",
       category: "Sacred Seals",
       source: "Base Game",
       image: "",
       fpCost: "",
-      requirements: "Strength 4, Faith 27 | +10% Black Flame Incantation bónusz; 27–68 Faith között a legerősebb Incant Scaling.",
-      location: "Limgrave — Stormveil Castle (alagsori pince)",
-      howToGet: "A Rampart Tower Site of Grace-től menj le a belső udvar aljára, majd onnan a patkányos pincébe. A pince végében lévő imp szobornál használj 1 db Stonesword Key-t a ködfal kinyitásához, és a benti ládából vedd ki a pecsétet.",
+      requirements: "Strength 4, Faith 27 — 27 és 68 Faith között a legjobb Incant Scalinget adja, +10%-kal erősíti a Black Flame varázslatokat.",
+      location: "Limgrave — Stormveil Castle (alagsori raktár)",
+      howToGet: "A Rampart Tower Grace-től menj le a belső udvar aljára, majd a patkányos pincébe. A pince végében 1 db Stonesword Key-jel nyisd ki a ködfalat, és a ládából vedd ki a pecsétet.",
       bossRequired: "",
-      bossNote: "Nem kell boss (csak a pincében lévő pár patkány)",
-      synergy: "Középjátékban (27–68 Faith között) ezzel castolj minden varázslatot, utána pedig tartsd az off-handben, ha Black Flame varázslatokat használsz.",
+      bossNote: "Nem kell bosst megölni hozzá (csak pár patkány van lent)",
+      synergy: "Kezdéstől egészen 68 Faith-ig ez a legerősebb pecséted; utána válts Erdtree Sealre.",
       collected: false
     },
     {
-      id: "seal-erdtree",
+      id: "erdtree-seal",
       name: "Erdtree Seal",
-      subtitle: "Best for High Faith (69–80+ Faith)",
+      subtitle: "Best for High Faith",
       category: "Sacred Seals",
       source: "Base Game",
       image: "",
       fpCost: "",
-      requirements: "Faith 40 | S Faith skálázás, súly 0.0; 69+ Faith felett a legmagasabb sebzésű pecsét az egész játékban.",
+      requirements: "Faith 40 (0.0 súly) — 69+ Faith felett a legmagasabb sebzésű pecsét az egész játékban (S Faith skálázás).",
       location: "Mt. Gelmir — Volcano Manor (Prison Town)",
-      howToGet: "A Prison Town Church Site of Grace-től haladj a láva feletti épületeken és az alsó utcán a Guest Hall felé; egy nyitott épület/cella padlóján, egy holttesten fekszik.",
+      howToGet: "A Prison Town Church Grace-től haladj a láva feletti épületeken át a Guest Hall irányába. Az alsó utcán egy nyitott épület/cella padlóján, egy holttesten találod.",
       bossRequired: "",
-      bossNote: "Nem kötelező boss (egy Omenkiller és Man-Serpentek őrzik a környéket)",
-      synergy: "80 Faith-nél 353 Incant Scalinget ad — ez legyen a fő varázsló pecséted a DLC-ben!",
+      bossNote: "Nem kötelező bosst megölni hozzá (egy Omenkiller őrzi a környéket)",
+      synergy: "80 Faith-nél verhetetlen főkézben; ha másik iskolát (pl. Dragon Cult) használsz, tartsd a másikat a bal kezedben a bónuszért.",
       collected: false
     },
     {
-      id: "seal-fire-knight",
-      name: "Fire Knight's Seal",
-      subtitle: "Best Off-Hand Seal for Messmer's Flame (DLC)",
-      category: "Sacred Seals",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Strength 4, Faith 23 | +15% Messmer's Flame Incantation sebzésbónusz, súly 0.0.",
-      location: "Scadu Altus — Shadow Keep, Church District (lecsapolt alsó szint)",
-      howToGet: "A Church District tetőiről leereszkedve húzd meg a vízleeresztő kart, majd az alsó lecsapolt csarnokban egy zárt ajtó mögötti hullán találod meg.",
-      bossRequired: "",
-      bossNote: "Nem kell boss (a lecsapolás után két Fire Knight őrzi a szintet)",
-      synergy: "Tartsd a bal kezedben passzív bónuszért, miközben a jobb kezedben lévő Erdtree Seallel castolsz!",
-      collected: false
-    },
-
-    // ==================== INCANTATIONS (6) ====================
-    {
-      id: "inc-knights-lightning",
-      name: "Knight's Lightning Spear",
-      subtitle: "Best General Offensive Incantation",
-      category: "Incantations",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "28 FP",
-      requirements: "Faith 36 | 28 FP | 1 Memory Slot | Egy fő villámdárda + több követő villámlövedék egyszerre.",
-      location: "Ancient Ruins of Rauh — Scorpion River Catacombs",
-      howToGet: "Az Ancient Ruins Base Grace-től délnyugatra a folyó mentén menj a katakombába; a második tüskés mennyezet-csapda végén balra ess le a titkos alsó járatba az oltárhoz.",
-      bossRequired: "",
-      bossNote: "Katakomba boss nem kell (egy Black Knight őrzi a titkos teremben)",
-      synergy: "Death Knight Set (+8%) + Godfrey Icon (+15% töltve) + Lightning Scorpion Charm (+12%) = brutális minden-célpont DPS.",
-      collected: false
-    },
-    {
-      id: "inc-catch-flame",
-      name: "Catch Flame",
-      subtitle: "Best Close-Range Incantation",
-      category: "Incantations",
+      id: "blasphemous-blade",
+      name: "Blasphemous Blade",
+      subtitle: "Best Overall Faith Weapon",
+      category: "Weapons",
       source: "Base Game",
       image: "",
-      fpCost: "10 FP",
-      requirements: "Faith 8 | 10 FP | 1 Memory Slot | Villámgyors, futás és ugrás közben is láncban elsüthető tűzcsapás.",
-      location: "Roundtable Hold — Brother Corhyn (600 Runa)",
-      howToGet: "Utazz a Roundtable Holdba és vedd meg Brother Corhyntól (Prophet kezdőkaszttal alapból megvan).",
-      bossRequired: "",
-      bossNote: "Senkit nem kell megölni hozzá",
-      synergy: "Közelharcban gyorsabb és nagyobb DPS-e van, mint a legtöbb fegyvernek; Fire Scorpion Charmmal hatalmasat üt.",
-      collected: false
-    },
-    {
-      id: "inc-ancient-dragons-lightning",
-      name: "Ancient Dragons' Lightning Strike",
-      subtitle: "Best Large Boss Killer",
-      category: "Incantations",
-      source: "Base Game",
-      image: "",
-      fpCost: "36 FP",
-      requirements: "Faith 26 | 36 FP | 1 Memory Slot | Vörös villámok sorozatát idézi le nagy területen.",
-      location: "Crumbling Farum Azula — Ancient Dragon Prayerbook (Miriel / Corhyn: 10 000 Runa)",
-      howToGet: "A Tempest-Facing Balcony Grace-től ugorj le a bal oldali lebegő romokra, fuss át az ősi sárkány mellett az épületbe az Ancient Dragon Prayerbookért, majd add oda Mirielnek (Church of Vows).",
-      bossRequired: "Fire Giant (Farum Azula eléréséhez)",
+      fpCost: "30 FP (Skill)",
+      requirements: "Strength 22, Dexterity 15, Faith 21 — Greatsword; a Taker's Flames skill tűzhulláma gyógyít találatkor, és minden megölt ellenfél után is HP-t tölt.",
+      location: "Roundtable Hold — Enia, the Finger Reader (Remembrance csere)",
+      howToGet: "Teljesítsd Tanith összes megbízását a Volcano Manorban (ami közvetlenül a bosshoz teleportál), vagy járd végig a kazamatát az Audience Pathway Grace-ig, majd váltsd be a Remembrance of the Blasphemous-t.",
+      bossRequired: "God-Devouring Serpent / Rykard, Lord of Blasphemy",
       bossNote: "",
-      synergy: "Nagy testű bossok (sárkányok, Bayle, Hippopotamus) alatt többszörösen talál, pillanatok alatt ledarálja a HP-jukat.",
+      synergy: "Fire-Shrouding Cracked Tear + Flame, Grant Me Strength + Talisman of the Dread kombóval szinte halhatatlanná tesz.",
       collected: false
     },
     {
-      id: "inc-pest-thread-spears",
-      name: "Pest-Thread Spears",
-      subtitle: "Best Against Massive Enemies",
-      category: "Incantations",
+      id: "euporia",
+      name: "Euporia",
+      subtitle: "Best Pure Faith Weapon (DLC)",
+      category: "Weapons",
       source: "Shadow of the Erdtree",
       image: "",
-      fpCost: "28 FP",
-      requirements: "Faith 26 | 28 FP | 1 Memory Slot | Fizikai sebzést okozó fénylő szálak Faith skálázással.",
-      location: "Ancient Ruins of Rauh — Church of the Bud, Main Entrance előtti templomudvar",
-      howToGet: "A Viaduct Minor Tower vagy az Ancient Ruins East Grace-től nyugat felé haladj a romokon át a Church of the Bud bejárata előtti skarlátrothadásos területig, a Kindred of Rot lények által őrzött oltárnál.",
-      bossRequired: "",
-      bossNote: "Nem kell bosst megölni hozzá",
-      synergy: "Mivel fizikai sebzést okoz, az elemental-rezisztens óriás bossokat is átszúrja többszörös találattal!",
-      collected: false
-    },
-    {
-      id: "inc-giantsflame",
-      name: "Giantsflame Take Thee",
-      subtitle: "Best Fire Projectile",
-      category: "Incantations",
-      source: "Base Game",
-      image: "",
-      fpCost: "30 FP",
-      requirements: "Faith 30 | 30 FP | 2 Memory Slot | Hatalmas robbanó tűzgolyó, amely felborítja az emberméretű ellenfeleket.",
-      location: "Mountaintops of the Giants — Guardians' Garrison (Giant's Prayerbook — Miriel / Corhyn: 13 000 Runa)",
-      howToGet: "A Whiteridge Road Grace-től délre a Guardians' Garrison erőd legfelső tornyának tetején lévő ládából vedd ki a Giant's Prayerbookot, és add oda Mirielnek.",
-      bossRequired: "",
-      bossNote: "Nem kötelező boss (a torony tetején Chief Guardian Arghanthy Fire Prelate őrzi a ládát)",
-      synergy: "Feltöltve (Godfrey Icon) hatalmas területi robbanást okoz, és könnyedén stunlockolja az elit lovagokat.",
-      collected: false
-    },
-    {
-      id: "inc-multilayered-ring",
-      name: "Multilayered Ring of Light",
-      subtitle: "Best Holy Projectile",
-      category: "Incantations",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "23 FP",
-      requirements: "Faith 36 | 23 FP | 1 Memory Slot | Pörgő szent fénygyűrűt lő ki, amely a célponton maradva folyamatosan sebez.",
-      location: "Scadu Altus — Shadow Keep, Church District (lecsapolt templomnegyed)",
-      howToGet: "A Church District Entrance Grace-től a háztetőkön át juss be a templomba, húzd meg a vízleeresztő kart, majd menj le az alsó száraz szintre az udvarra.",
-      bossRequired: "Ulcerated Tree Spirit (Church District udvar)",
+      fpCost: "20 FP (Skill)",
+      requirements: "Strength 16, Dexterity 16, Faith 24 — Twinblade; folyamatos találatokkal feltölti a pengét, ami brutális Holy sebzést és lézersugarat ad.",
+      location: "Enir-Ilim — Rejtett alsó szentély (Belurat felett)",
+      howToGet: "A Spiral Rise Grace-től indulj lefelé a lépcsőkön a tetőkre, ugorj ki az ablakon a külső párkányokra, ereszkedj le a torony szélére, ugorj át a szakadékon, majd két lifttel menj le a rejtett templomba.",
+      bossRequired: "Messmer the Impaler & Romina, Saint of the Bud (Enir-Ilim megnyitásához)",
       bossNote: "",
-      synergy: "Nagyon alacsony FP költség (23 FP) mellett elképesztő Holy DPS-t ad nagy vagy lassú célpontokon.",
-      collected: false
-    },
-
-    // ==================== BUFFS (2) ====================
-    {
-      id: "buff-golden-vow",
-      name: "Golden Vow",
-      subtitle: "Best General Buff",
-      category: "Buffs",
-      source: "Base Game",
-      image: "",
-      fpCost: "47 FP",
-      requirements: "Faith 25 | 47 FP | 1 Memory Slot | +15% minden sebzés és +10% minden sebzés-ellenállás 80 másodpercig.",
-      location: "Mt. Gelmir — Corpse-Stench Shack",
-      howToGet: "A Bridge of Iniquity Grace-től északnyugatra a hegyi ösvényen keresd meg a füstölgő kunyhót; a belsejében lévő holttestről vehető fel.",
-      bossRequired: "",
-      bossNote: "Nem kell boss (Anastasia NPC invader támadhat a kunyhónál, de nem kötelező legyőzni)",
-      synergy: "Aura buffként minden más body buffal és talizmánnal összeadódik — minden boss-harc előtt kötelező!",
+      synergy: "Rotten Winged Sword Insignia + Millicent's Prosthesis + Holy-Shrouding Cracked Tear kombóval pillanatok alatt feltöltődik.",
       collected: false
     },
     {
-      id: "buff-fgms",
-      name: "Flame, Grant Me Strength",
-      subtitle: "Best Body Buff for Fire & Physical",
-      category: "Buffs",
-      source: "Base Game",
-      image: "",
-      fpCost: "28 FP",
-      requirements: "Faith 15 | 28 FP | 1 Memory Slot | +20% fizikai és +20% tűzsebzés + gyorsabb Stamina regeneráció 30 mp-ig.",
-      location: "Caelid — Fort Gael (várfal mögött)",
-      howToGet: "A Fort Gael North Grace-től délre kerüld meg a várat a külső fal mentén a hátsó oldalra; két Flame Chariot harci szekér között egy holttesten találod.",
-      bossRequired: "",
-      bossNote: "Senkit nem kell megölni hozzá",
-      synergy: "Golden Vow-val összeadódik! Blasphemous Blade és Flame Art fegyverek sebzését brutálisan megdobja.",
-      collected: false
-    },
-
-    // ==================== ARMOR (2) ====================
-    {
-      id: "arm-death-knight",
-      name: "Death Knight Set",
-      subtitle: "Best for Dragon Cult Incantations",
-      category: "Armor",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Nincs stat követelmény, súly 26.2 | Darabonként +2%, teljes szettben +8% Dragon Cult Incantation sebzés.",
-      location: "Cerulean Coast / Recluses' River — Darklight Catacombs",
-      howToGet: "A Castle Front Grace-től délkeletre az Ellac River Cave-en át juss el a Recluses' River alsó szakaszára, ereszkedj le a sziklákon a Darklight Catacombs legalsó szintjére, ahol egy holttesten fekszik a teljes szett.",
-      bossRequired: "",
-      bossNote: "Nem kell boss (Jori, Elder Inquisitor boss előtt szedhető fel)",
-      synergy: "Közvetlenül erősíti a Knight's Lightning Spear és az Ancient Dragons' Lightning Strike varázslatokat!",
-      collected: false
-    },
-    {
-      id: "arm-rakshasa",
-      name: "Rakshasa Set",
-      subtitle: "Best Glass-Cannon Damage Armor (+8% All Damage)",
-      category: "Armor",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Nincs stat követelmény, súly 30.8 | Darabonként +2%, teljes szettben +8% minden sebzésre (varázslat + fegyver).",
-      location: "Scadu Altus / Recluses' River — Eastern Nameless Mausoleum",
-      howToGet: "A Shadow Keepből a rejtett kőkoporsón át juss le a Recluses' River felső folyásához, ereszkedj le a vízesés melletti párkányokon a keleti mauzóleumhoz.",
-      bossRequired: "Rakshasa (Eastern Nameless Mausoleum boss)",
-      bossNote: "",
-      synergy: "A kevés páncél egyike, ami minden sebzéstípust (Holy, Fire, Lightning, Physical) egyszerre növel!",
-      collected: false
-    },
-
-    // ==================== ASHES OF WAR (3) ====================
-    {
-      id: "aow-flaming-strike",
+      id: "flaming-strike",
       name: "Flaming Strike",
       subtitle: "Best General Flame Art Ash of War",
       category: "Ashes of War",
       source: "Base Game",
       image: "",
       fpCost: "14 FP",
-      requirements: "Kardok, balták, kalapácsok, lándzsák, alabárdok stb. — Flame Art affinitással | Lángcsóva + tűzbevonat a fegyverre.",
+      requirements: "Kardokra, nagykardokra, baltákra, kalapácsokra, lándzsákra, alabárdokra stb. rakható (Flame Art affinitással).",
       location: "Caelid — Redmane Castle mögötti temető",
-      howToGet: "Az Impassable Greatbridge Site of Grace-től kerüld meg a várat a jobb oldali sziklafal és a tengerpart mentén haladó ösvényen a vár mögötti temetőig.",
+      howToGet: "Az Impassable Greatbridge Grace-től kerüld meg a Redmane Castle-t a jobb oldali sziklafal és a tengerpart menti ösvényen a vár mögötti kis temetőig.",
       bossRequired: "",
-      bossNote: "Teardrop Scarab szkarabeuszt kell leütni (boss nem kell)",
-      synergy: "Flame Art affinitással tisztán Faith-ből skálázódik, a második R2 csapás pedig 40 mp-re tűzzel vonja be a pengét.",
+      bossNote: "Csak egy Teardrop Scarab-ot kell leütni a temetőben",
+      synergy: "Az L2 lángcsóva után az R2 csapás +90 Fire sebzéssel vonja be a fegyvert 40 másodpercre.",
       collected: false
     },
     {
-      id: "aow-flame-spear",
+      id: "flame-spear",
       name: "Flame Spear",
       subtitle: "Best DLC Flame Art Ash of War",
       category: "Ashes of War",
       source: "Shadow of the Erdtree",
       image: "",
-      fpCost: "18 FP",
-      requirements: "Nagykardok (pl. Fire Knight's Greatsword), lándzsák, Heavy Thrusting Swordok, Twinblade-ek | Töltött tűzlövedék + tűzbónusz.",
-      location: "Scadu Altus — Shadow Keep (Specimen Storehouse előtti udvar)",
-      howToGet: "A Shadow Keep főkapuja után haladj át a lángszórós hajókkal teli téren a Specimen Storehouse bejárata felé, ahol az elit lovag őrködik.",
-      bossRequired: "Golden Hippopotamus (kapuőr) és Fire Knight Kood",
+      fpCost: "16 FP",
+      requirements: "Nagykardokra (pl. Fire Knight's Greatsword), lándzsákra, Heavy Thrusting Swordokra és Twinblade-ekre rakható.",
+      location: "Scadu Altus — Shadow Keep (Specimen Storehouse előtti híd/udvar)",
+      howToGet: "Győzd le a Shadow Keep főkapujánál a bosst, majd haladj át a lángszórós hajókkal teli udvaron a Specimen Storehouse bejárata felé.",
+      bossRequired: "Golden Hippopotamus & Fire Knight Kood",
       bossNote: "",
-      synergy: "Feltölthető skill, ezért a Godfrey Icon és a Fire Scorpion Charm is erősíti!",
+      synergy: "Tölthető képesség, így a Godfrey Icon +15%-kal növeli a sebzését, emellett lánggal vonja be a pengét.",
       collected: false
     },
     {
-      id: "aow-flame-skewer",
+      id: "flame-skewer",
       name: "Flame Skewer",
       subtitle: "Best Aggressive DLC Fire Option",
       category: "Ashes of War",
       source: "Shadow of the Erdtree",
       image: "",
-      fpCost: "16 FP",
-      requirements: "Kardok, nagykardok, balták, lándzsák, alabárdok stb. | Előretörő tűzdöfés + fegyverbevonat.",
+      fpCost: "18 FP",
+      requirements: "Kardokra, nagykardokra, baltákra, lándzsákra, alabárdokra stb. rakható.",
       location: "Scadu Altus — Church of the Crusade",
-      howToGet: "A Highroad Cross Site of Grace-től indulj északnyugatra a dombtetőn lévő romos templomba (Church of the Crusade), ahol belépéskor megtámad az invader.",
+      howToGet: "A Highroad Cross Grace-től indulj nyugat/északnyugat felé a dombtetőn álló Church of the Crusade romos templomához, ahol belépéskor megtámad az invader.",
       bossRequired: "Fire Knight Queelign (NPC Invader)",
       bossNote: "",
-      synergy: "Nagy Stance-sebzést okoz és agresszív közelharcban villámgyorsan lángba borítja a fegyvert.",
+      synergy: "Gyors előreugró döfés követő csapással, ami azonnal Fire buffot tesz a fegyveredre.",
       collected: false
     },
-
-    // ==================== TALISMANS (5) ====================
     {
-      id: "tal-flocks-canvas",
+      id: "knights-lightning-spear",
+      name: "Knight's Lightning Spear",
+      subtitle: "Best General Offensive Incantation",
+      category: "Incantations",
+      source: "Shadow of the Erdtree",
+      image: "",
+      fpCost: "28 FP",
+      requirements: "Faith 36 | 28 FP | 1 Memory Slot — Egy nagy villámdárdát és több kísérő mini-dárdát lő ki; tölthető.",
+      location: "Ancient Ruins of Rauh (alsó völgy) — Scorpion River Catacombs",
+      howToGet: "Az Ancient Ruins Base Grace-től kövesd a folyót délnyugatra a katakombáig. Bent a második tüskés mennyezet-csapdás terem végén a bal oldali lyukon ess le a titkos alsó járatba.",
+      bossRequired: "",
+      bossNote: "Nem kell a katakomba főbossát megölni (egy Black Knight őrzi az oltárt)",
+      synergy: "Godfrey Icon + Lightning Scorpion Charm + Death Knight Set + Gravel Stone Seal (bal kézben) kombinációval elképesztő DPS.",
+      collected: false
+    },
+    {
+      id: "catch-flame",
+      name: "Catch Flame",
+      subtitle: "Best Close-Range Incantation",
+      category: "Incantations",
+      source: "Base Game",
+      image: "",
+      fpCost: "10 FP",
+      requirements: "Faith 8 | 10 FP | 1 Memory Slot — Villámgyors közelharci tűzcsapás, futás és ugrás közben is azonnal elsüthető.",
+      location: "Roundtable Hold — Brother Corhyn (600 Runa, Prophet kasztnak alapból megvan)",
+      howToGet: "Utazz a Roundtable Holdba (miután Melina meghívott), és vedd meg Brother Corhyntól a főteremben.",
+      bossRequired: "",
+      bossNote: "Senkit nem kell megölni hozzá",
+      synergy: "Radagon Iconnal szinte nulla kasztolási ideje van; úgy működik, mint egy gyors tőr.",
+      collected: false
+    },
+    {
+      id: "ancient-dragons-lightning-strike",
+      name: "Ancient Dragons' Lightning Strike",
+      subtitle: "Best Large Boss Killer",
+      category: "Incantations",
+      source: "Base Game",
+      image: "",
+      fpCost: "36 FP",
+      requirements: "Faith 26 | 36 FP | 1 Memory Slot — Vörös villámokat idéz le nagy területen; tölthető, hatalmas bossokat másodpercek alatt ledarál.",
+      location: "Crumbling Farum Azula — Crumbling Beast Grave Depths (Ancient Dragon Prayerbook)",
+      howToGet: "A Crumbling Beast Grave Depths Grace-től menj át a szomszédos nagy oszlopos terembe, és a terem közepén szedd fel az Ancient Dragon Prayerbookot, majd add oda Mirielnek (Church of Vows) vagy Corhynnak.",
+      bossRequired: "Fire Giant (Farum Azula eléréséhez)",
+      bossNote: "",
+      synergy: "Óriási bossok (pl. Bayle, sárkányok, Golden Hippopotamus) hasa alatt feltöltve több villám is egyszerre talál.",
+      collected: false
+    },
+    {
+      id: "pest-thread-spears",
+      name: "Pest-Thread Spears",
+      subtitle: "Best Against Massive Enemies",
+      category: "Incantations",
+      source: "Shadow of the Erdtree",
+      image: "",
+      fpCost: "28 FP",
+      requirements: "Faith 26 | 28 FP | 1 Memory Slot — Több fehér fonal-dárdát lő ki, amelyek többször átszúrják a nagy testű ellenfeleket (Physical sebzés).",
+      location: "Ancient Ruins of Rauh — Rauh Ancient Ruins, West",
+      howToGet: "A Rauh Ancient Ruins, West Grace-től indulj be a romok belsejébe (Kindred of Rot ellenfelek felé), haladj fel a lépcsőkön a felső teraszra/szentélybe, ahol egy holttesten fekszik.",
+      bossRequired: "Golden Hippopotamus (Shadow Keep átjáróhoz)",
+      bossNote: "",
+      synergy: "Mivel Physical sebzést okoz, Holy/Fire ellenálló hatalmas bossok (pl. Elden Beast, sárkányok) ellen a legerősebb varázslatod.",
+      collected: false
+    },
+    {
+      id: "giantsflame-take-thee",
+      name: "Giantsflame Take Thee",
+      subtitle: "Best Fire Projectile",
+      category: "Incantations",
+      source: "Base Game",
+      image: "",
+      fpCost: "30 FP",
+      requirements: "Faith 30 | 30 FP | 2 Memory Slot — Hatalmas robbanó tűzgolyó nagy ívvel és erős knockbackkel; tölthető.",
+      location: "Mountaintops of the Giants — Guardians' Garrison (Giant's Prayerbook)",
+      howToGet: "A Whiteridge Road Grace-től déli irányban menj be a Guardians' Garrison erődbe, mássz fel a létrán a legfelső toronyba, vedd ki a ládából a Giant's Prayerbookot, és add oda Mirielnek.",
+      bossRequired: "Morgott, the Omen King (Mountaintops megnyitásához)",
+      bossNote: "",
+      synergy: "Godfrey Icon + Flame, Grant Me Strength kombóval szinte minden emberméretű ellenfelet a földre dönt.",
+      collected: false
+    },
+    {
+      id: "multilayered-ring-of-light",
+      name: "Multilayered Ring of Light",
+      subtitle: "Best Holy Projectile",
+      category: "Incantations",
+      source: "Shadow of the Erdtree",
+      image: "",
+      fpCost: "23 FP",
+      requirements: "Faith 36 | 23 FP | 1 Memory Slot — Többrétegű arany fénygyűrűt dob, ami becsapódáskor helyben pörögve folyamatosan darálja a célpontot; tölthető.",
+      location: "Scadu Altus — Shadow Keep (Church District / Scadutree View közelében)",
+      howToGet: "Juss be a Shadow Keep elárasztott Church District részébe, engedd le a vizet, és haladj át az alsó alagúton/udvaron a Scadutree Base irányába vezető úton, ahol egy nagy arany fa alatt találod.",
+      bossRequired: "Golden Hippopotamus (vagy Bonny Village-en át a Church District bejárat)",
+      bossNote: "",
+      synergy: "Godfrey Iconnal feltöltve hihetetlenül FP-hatékony távolsági Holy sebzés, különösen élőhalottak és sötét lények ellen.",
+      collected: false
+    },
+    {
+      id: "golden-vow",
+      name: "Golden Vow",
+      subtitle: "Best General Buff",
+      category: "Buffs",
+      source: "Base Game",
+      image: "",
+      fpCost: "47 FP",
+      requirements: "Faith 25 | 47 FP | 1 Memory Slot — 80 másodpercig +15% összes sebzést és +10% sebzés-csökkentést ad (Aura buff).",
+      location: "Mt. Gelmir — Corpse-Stench Shack",
+      howToGet: "A Bridge of Iniquity Grace-től menj tovább nyugat/északnyugat felé a sziklás ösvényen a Corpse-Stench Shack kunyhóig; bent egy holttesten van.",
+      bossRequired: "",
+      bossNote: "Nem kell bosst megölni hozzá (egy NPC invader támad a kunyhónál)",
+      synergy: "Aura buffként gond nélkül összeadódik a Body buffokkal (pl. Flame, Grant Me Strength vagy Black Flame's Protection).",
+      collected: false
+    },
+    {
+      id: "death-knight-set",
+      name: "Death Knight Set",
+      subtitle: "Best for Dragon Cult Incantations",
+      category: "Armor",
+      source: "Shadow of the Erdtree",
+      image: "",
+      fpCost: "",
+      requirements: "4 részes szett (Helm, Armor, Gauntlets, Greaves) — Minden egyes darab +2%-kal (összesen +8%-kal) növeli a Dragon Cult (villám) incantationök és skillek sebzését.",
+      location: "Gravesite Plain (Ellac River) — Darklight Catacombs",
+      howToGet: "A Castle Front Grace-től indulj délkeletre a mérgező mocsáron át az Ellac River völgyébe, kövesd a folyót lefelé a vízesések mellett a Darklight Catacombs-ig, majd a katakomba alján lévő boss-teremben találod.",
+      bossRequired: "Jori, Elder Inquisitor (a szett a boss mögötti holttesten van)",
+      bossNote: "",
+      synergy: "Knight's Lightning Spear és Ancient Dragons' Lightning Strike mellé kötelező +8% ingyen villámsebzésért.",
+      collected: false
+    },
+    {
+      id: "flocks-canvas-talisman",
       name: "Flock's Canvas Talisman",
       subtitle: "Best Overall for Incantations",
       category: "Talismans",
       source: "Base Game",
       image: "",
       fpCost: "",
-      requirements: "Nincs követelmény, súly 1.0 | +8% sebzés minden Incantation varázslatra.",
-      location: "Caelid — Gowry's Shack",
-      howToGet: "Vidd végig Millicent küldetéssorozatát Elphaelig (segíts neki legyőzni a nővéreit), majd térj vissza Gowry kunyhójához Caelidbe.",
-      bossRequired: "Commander O'Neil (Swamp of Aeonia) és Ulcerated Tree Spirit (Elphael)",
+      requirements: "Talisman — Minden egyes Incantation sebzését +8%-kal növeli (összeadódik a Faithful's Canvas Talisman +4%-ával is).",
+      location: "Caelid — Gowry's Shack (Millicent küldetésszál)",
+      howToGet: "Vidd végig Millicent küldetését egészen a Haligtree-ig (segíts neki legyőzni a nővéreit a Prayer Room utáni mocsárban), majd térj vissza Caelidbe Gowry kunyhójába.",
+      bossRequired: "Commander O'Neil (és a Haligtree eléréséhez Morgott + Commander Niall)",
       bossNote: "",
-      synergy: "Minden egyes támadó Incantationt felerősít — állandó helye van a 4 talizmán között.",
+      synergy: "Minden Faith varázslós build alapvető fix talizmánja.",
       collected: false
     },
     {
-      id: "tal-godfrey-icon",
+      id: "godfrey-icon",
       name: "Godfrey Icon",
       subtitle: "Best for Charged Incantations",
       category: "Talismans",
       source: "Base Game",
       image: "",
       fpCost: "",
-      requirements: "Nincs követelmény, súly 0.8 | +15% sebzés minden feltöltött (Charged) Incantationre és Skillre.",
+      requirements: "Talisman — +15%-kal növeli minden tölthető (Charged) varázslat és fegyver-skill sebzését.",
       location: "Altus Plateau — Golden Lineage Evergaol",
-      howToGet: "A Grand Lift of Dectus kijáratától közvetlenül keletre (jobbra) lévő Evergaol megnyitása 1 db Stonesword Key-jel.",
+      howToGet: "A Grand Lift of Dectus tetejétől indulj keletre a sziklaperem mentén a Golden Lineage Evergaolhoz, és nyisd ki 1 db Stonesword Key-jel.",
       bossRequired: "Godefroy the Grafted (Evergaol boss)",
       bossNote: "",
-      synergy: "A Knight's Lightning Spear, Giantsflame Take Thee és a Flame Spear skill is feltölthető — +15% extra sebzés!",
+      synergy: "Knight's Lightning Spear, Ancient Dragons' Lightning Strike, Giantsflame Take Thee és Multilayered Ring of Light is mind tölthető!",
       collected: false
     },
     {
-      id: "tal-lightning-scorpion",
+      id: "lightning-scorpion-charm",
       name: "Lightning Scorpion Charm",
       subtitle: "Best for Lightning Builds",
       category: "Talismans",
       source: "Base Game",
       image: "",
       fpCost: "",
-      requirements: "Nincs követelmény, súly 0.8 | +12% Lightning sebzés, cserébe -10% fizikai sebzés-ellenállás.",
+      requirements: "Talisman — +12%-kal növeli a Lightning sebzést, cserébe 10%-kal csökkenti a fizikai sebzés-ellenállást.",
       location: "Altus Plateau — Wyndham Catacombs",
-      howToGet: "Az Erdtree-Gazing Hill Grace-től északra a Wyndham Ruins mögötti katakombában, a tüskés lift alatti csatornán át az Imp szoborral lezárt szobában (1 db Stonesword Key).",
+      howToGet: "A Wyndham Ruins romoktól menj északra a sziklafalba vájt Wyndham Catacombs-ba. Bent a tüskés padló-csapdás résznél 1 db Stonesword Key-jel nyisd ki az imp szobros szobát.",
       bossRequired: "",
-      bossNote: "Nem kell bosst megölni hozzá",
-      synergy: "Death Knight Settel és Godfrey Iconnal kombinálva a villám varázslatok elképesztő sebzést érnek el.",
-      collected: false
-    },
-    {
-      id: "tal-two-handed",
-      name: "Two-Handed Sword Talisman",
-      subtitle: "Best Melee Talisman (+15% Two-Handed Attack — DLC)",
-      category: "Talismans",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Nincs követelmény, súly 1.3 | +15% fegyversebzés minden két kézbe fogott (two-handed) fegyverrel.",
-      location: "Ancient Ruins of Rauh — Temple Town Ruins",
-      howToGet: "A Temple Town Ruins Grace-től menj fel a romok tetején lévő toronyba (a nagy íjász óriás fölötti szobában egy ládában van).",
-      bossRequired: "",
-      bossNote: "Nem kell bosst megölni hozzá",
-      synergy: "Euporia és Fire Knight's Greatsword kétkezes használatánál hatalmas alapsebzés-növelést ad.",
-      collected: false
-    },
-    {
-      id: "tal-golden-braid",
-      name: "Golden Braid",
-      subtitle: "Best Holy Defense Talisman (DLC Final Boss Counter)",
-      category: "Talismans",
-      source: "Shadow of the Erdtree",
-      image: "",
-      fpCost: "",
-      requirements: "Nincs követelmény, súly 0.9 | +22% Holy sebzés-ellenállás (a játék legerősebb Holy védelmi talizmánja).",
-      location: "Scaduview — Shaman Village",
-      howToGet: "A Shadow Keep hátsó kijáratánál (Back Gate) az O Mother gesztussal nyisd meg a titkos átjárót Hinterlandbe, majd lovagolj északkeletre a Shaman Village nagy fája alá.",
-      bossRequired: "Commander Gaius (Shadow Keep Back Gate őrzője)",
-      bossNote: "",
-      synergy: "Kötelező talizmán a DLC utolsó főbossának második fázisához!",
+      bossNote: "Nem kell a katakomba bossát megölni hozzá",
+      synergy: "A 10% védelemcsökkenést könnyedén ellensúlyozza a Golden Vow + Dragoncrest Greatshield Talisman.",
       collected: false
     }
   ];
 
-  const STORAGE_KEY = "sote_faith_tracker_v3";
+  let currentUser = null; // { id, username, email, isGuest }
+  let dbInstance = null;
 
   let state = {
     items: [],
@@ -551,12 +378,384 @@
   };
 
   let pendingUploadItemId = null;
+  let toastTimer = null;
 
-  function loadState() {
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2800);
+  }
+
+  // ============================================================================
+  // PERSISTENT INDEXEDDB + LOCALSTORAGE AUTH & ACCOUNT STORAGE SYSTEM
+  // ============================================================================
+  function openTrackerDB() {
+    if (dbInstance) return Promise.resolve(dbInstance);
+    return new Promise((resolve) => {
+      if (!window.indexedDB) {
+        resolve(null);
+        return;
+      }
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("users")) {
+            db.createObjectStore("users", { keyPath: "email" });
+          }
+          if (!db.objectStoreNames.contains("profiles")) {
+            db.createObjectStore("profiles", { keyPath: "userId" });
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = () => resolve(null);
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function hashPassword(password) {
+    const raw = "sote_erdtree_salt_" + password;
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      try {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) {
+        // fallback below
+      }
+    }
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+
+  function getUsersMirror() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const raw = localStorage.getItem(USERS_LS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function setUsersMirror(map) {
+    try {
+      localStorage.setItem(USERS_LS_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  async function getAllRegisteredUsers() {
+    const mirror = getUsersMirror();
+    const db = await openTrackerDB();
+    if (!db) return Object.values(mirror);
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("users", "readonly");
+        const store = tx.objectStore("users");
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const merged = { ...mirror };
+          (req.result || []).forEach(u => {
+            merged[u.email] = u;
+          });
+          resolve(Object.values(merged));
+        };
+        req.onerror = () => resolve(Object.values(mirror));
+      } catch (e) {
+        resolve(Object.values(mirror));
+      }
+    });
+  }
+
+  async function findUserByEmail(email) {
+    const cleanEmail = email.trim().toLowerCase();
+    const mirror = getUsersMirror();
+    const db = await openTrackerDB();
+    if (!db) return mirror[cleanEmail] || null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("users", "readonly");
+        const req = tx.objectStore("users").get(cleanEmail);
+        req.onsuccess = () => resolve(req.result || mirror[cleanEmail] || null);
+        req.onerror = () => resolve(mirror[cleanEmail] || null);
+      } catch (e) {
+        resolve(mirror[cleanEmail] || null);
+      }
+    });
+  }
+
+  async function saveUserRecord(userObj) {
+    const mirror = getUsersMirror();
+    mirror[userObj.email] = userObj;
+    setUsersMirror(mirror);
+
+    const db = await openTrackerDB();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("users", "readwrite");
+        tx.objectStore("users").put(userObj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+
+  async function loadProfileFromStorage(userId) {
+    const lsProfileKey = `${STORAGE_KEY}_profile_${userId}`;
+    const db = await openTrackerDB();
+
+    if (db) {
+      const dbData = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction("profiles", "readonly");
+          const req = tx.objectStore("profiles").get(userId);
+          req.onsuccess = () => resolve(req.result ? req.result.data : null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+      if (dbData) return dbData;
+    }
+
+    try {
+      const raw = localStorage.getItem(lsProfileKey) || localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveProfileToStorage(userId, profileData) {
+    const lsProfileKey = `${STORAGE_KEY}_profile_${userId}`;
+    const db = await openTrackerDB();
+
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction("profiles", "readwrite");
+          tx.objectStore("profiles").put({
+            userId,
+            updatedAt: Date.now(),
+            data: profileData
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    try {
+      localStorage.setItem(lsProfileKey, JSON.stringify(profileData));
+    } catch (e) {}
+  }
+
+  function setSyncIndicator(status, text) {
+    const badge = document.getElementById("sync-status-badge");
+    if (!badge) return;
+    badge.classList.toggle("saving", status === "saving");
+    badge.textContent = text;
+  }
+
+  function switchAuthMode(mode) {
+    const isLogin = mode === "login";
+    document.getElementById("tab-login").classList.toggle("active", isLogin);
+    document.getElementById("tab-register").classList.toggle("active", !isLogin);
+    document.getElementById("login-form").style.display = isLogin ? "flex" : "none";
+    document.getElementById("register-form").style.display = isLogin ? "none" : "flex";
+    hideAuthError();
+  }
+
+  function showAuthError(msg) {
+    const el = document.getElementById("auth-error");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+
+  function hideAuthError() {
+    const el = document.getElementById("auth-error");
+    el.classList.remove("show");
+  }
+
+  async function renderSavedAccountsList() {
+    const users = await getAllRegisteredUsers();
+    const box = document.getElementById("saved-accounts-box");
+    const list = document.getElementById("saved-accounts-list");
+    if (!users || users.length === 0) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "block";
+    list.innerHTML = users.map(u => `
+      <div class="saved-account-pill" onclick="prefillLoginAccount('${esc(u.email)}')">
+        <div class="saved-account-info">
+          <span class="saved-account-name">⚔️ ${esc(u.username)}</span>
+          <span class="saved-account-email">${esc(u.email)}</span>
+        </div>
+        <span style="font-size: 0.75rem; color: var(--gold-bright); font-weight: 600;">Kiválaszt →</span>
+      </div>
+    `).join("");
+  }
+
+  function prefillLoginAccount(email) {
+    switchAuthMode("login");
+    document.getElementById("login-email").value = email;
+    document.getElementById("login-password").focus();
+  }
+
+  async function handleRegisterSubmit(e) {
+    e.preventDefault();
+    hideAuthError();
+
+    const username = document.getElementById("reg-username").value.trim();
+    const email = document.getElementById("reg-email").value.trim().toLowerCase();
+    const password = document.getElementById("reg-password").value;
+    const remember = document.getElementById("reg-remember").checked;
+
+    if (!username || !email || password.length < 4) {
+      showAuthError("Kérlek adj meg felhasználónevet, érvényes e-mail címet és legalább 4 karakteres jelszót!");
+      return;
+    }
+
+    const existing = await findUserByEmail(email);
+    if (existing) {
+      showAuthError("Ezzel az e-mail címmel már létezik fiók! Jelentkezz be a Bejelentkezés fülön.");
+      return;
+    }
+
+    const pwHash = await hashPassword(password);
+    const userId = "tarnished_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    const newUser = {
+      id: userId,
+      username,
+      email,
+      passwordHash: pwHash,
+      createdAt: Date.now()
+    };
+
+    await saveUserRecord(newUser);
+
+    const initialProfile = {
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      stats: JSON.parse(JSON.stringify(DEFAULT_STATS)),
+      blessings: { scadu: 0, ash: 0 },
+      activePreset: "lv150",
+      weaponHybrid: false,
+      plannerCollapsed: false
+    };
+    await saveProfileToStorage(userId, initialProfile);
+
+    await completeSignIn(newUser, remember);
+    showToast(`✦ Fiók létrehozva! Üdvözöllek, ${username}!`);
+  }
+
+  async function handleLoginSubmit(e) {
+    e.preventDefault();
+    hideAuthError();
+
+    const email = document.getElementById("login-email").value.trim().toLowerCase();
+    const password = document.getElementById("login-password").value;
+    const remember = document.getElementById("login-remember").checked;
+
+    const userRecord = await findUserByEmail(email);
+    if (!userRecord) {
+      showAuthError("Nem található fiók ezzel az e-mail címmel. Kattints fent a Regisztráció fülre!");
+      return;
+    }
+
+    const pwHash = await hashPassword(password);
+    if (userRecord.passwordHash !== pwHash) {
+      showAuthError("Hibás jelszó! Próbáld újra.");
+      return;
+    }
+
+    await completeSignIn(userRecord, remember);
+    showToast(`⚔️ Sikeres belépés! Üdv újra, ${userRecord.username}!`);
+  }
+
+  async function continueAsGuest() {
+    const guestUser = {
+      id: "guest_local",
+      username: "Vendég Tarnished",
+      email: "Helyi böngésző munkamenet",
+      isGuest: true
+    };
+    await completeSignIn(guestUser, true);
+    showToast("⚔️ Belépve vendég módban (helyi mentés aktív)");
+  }
+
+  async function completeSignIn(userRecord, remember) {
+    currentUser = {
+      id: userRecord.id,
+      username: userRecord.username,
+      email: userRecord.email,
+      isGuest: Boolean(userRecord.isGuest)
+    };
+
+    if (remember) {
+      try {
+        localStorage.setItem(SESSION_LS_KEY, JSON.stringify(currentUser));
+      } catch (e) {}
+    } else {
+      try {
+        sessionStorage.setItem(SESSION_LS_KEY, JSON.stringify(currentUser));
+        localStorage.removeItem(SESSION_LS_KEY);
+      } catch (e) {}
+    }
+
+    document.getElementById("user-crest").textContent = (currentUser.username || "T").charAt(0).toUpperCase();
+    document.getElementById("user-display-name").textContent = currentUser.username;
+    document.getElementById("user-email-label").textContent = currentUser.email;
+
+    await loadUserState(currentUser.id);
+    document.getElementById("auth-gate").classList.add("hidden");
+    renderAll();
+  }
+
+  async function logoutUser() {
+    await saveState();
+    currentUser = null;
+    try {
+      localStorage.removeItem(SESSION_LS_KEY);
+      sessionStorage.removeItem(SESSION_LS_KEY);
+    } catch (e) {}
+    document.getElementById("login-password").value = "";
+    await renderSavedAccountsList();
+    document.getElementById("auth-gate").classList.remove("hidden");
+    showToast("⎋ Kijelentkeztél. Minden adatod el lett mentve!");
+  }
+
+  async function manualForceSave() {
+    await saveState();
+    showToast("💾 Minden tárgy, stat és kép elmentve a fiókodba!");
+  }
+
+  async function loadUserState(userId) {
+    try {
+      const parsed = await loadProfileFromStorage(userId);
+      if (parsed) {
         state.items = Array.isArray(parsed.items) && parsed.items.length
           ? parsed.items.map(normalizeItem)
           : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -570,7 +769,13 @@
       } else {
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
         state.stats = JSON.parse(JSON.stringify(DEFAULT_STATS));
+        state.blessings = { scadu: 0, ash: 0 };
+        state.activePreset = "lv150";
+        state.weaponHybrid = false;
+        state.plannerCollapsed = false;
+        await saveState();
       }
+      setSyncIndicator("saved", "✓ Betöltve a fiókból");
     } catch (e) {
       state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
       state.stats = JSON.parse(JSON.stringify(DEFAULT_STATS));
@@ -596,35 +801,41 @@
     };
   }
 
-  function saveState() {
+  async function saveState() {
+    if (!currentUser) return;
+    setSyncIndicator("saving", "⏳ Mentés...");
+    const payload = {
+      items: state.items,
+      stats: state.stats,
+      blessings: state.blessings,
+      activePreset: state.activePreset,
+      weaponHybrid: state.weaponHybrid,
+      plannerCollapsed: state.plannerCollapsed
+    };
+    await saveProfileToStorage(currentUser.id, payload);
+    setSyncIndicator("saved", "✓ Mentve a fiókodba");
+  }
+
+  async function initAuthAndApp() {
+    await openTrackerDB();
+    let savedSession = null;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        items: state.items,
-        stats: state.stats,
-        blessings: state.blessings,
-        activePreset: state.activePreset,
-        weaponHybrid: state.weaponHybrid,
-        plannerCollapsed: state.plannerCollapsed
-      }));
-    } catch (e) {
-      showToast("⚠️ Figyelem: A böngésző tárhelye megtelt! Készíts JSON mentést.");
+      const raw = localStorage.getItem(SESSION_LS_KEY) || sessionStorage.getItem(SESSION_LS_KEY);
+      if (raw) savedSession = JSON.parse(raw);
+    } catch (e) {}
+
+    if (savedSession && savedSession.id) {
+      await completeSignIn(savedSession, true);
+    } else {
+      await renderSavedAccountsList();
+      document.getElementById("auth-gate").classList.remove("hidden");
     }
   }
 
-  function showToast(msg) {
-    const toast = document.getElementById("toast");
-    toast.textContent = msg;
-    toast.classList.add("show");
-    clearTimeout(window.__toastTimer);
-    window.__toastTimer = setTimeout(() => {
-      toast.classList.remove("show");
-    }, 2800);
-  }
-
   // ============================================================================
-  // IMAGE OPTIMIZATION (HTML5 Offscreen Canvas — preserves PNG/WebP transparency)
+  // IMAGE OPTIMIZATION & CARD PEDESTAL HANDLERS
   // ============================================================================
-  function optimizeImageFile(file, maxWidth = 640) {
+  function optimizeImageFile(file, maxWidth = 520) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type.startsWith("image/")) {
         reject(new Error("Nem érvényes képfájl"));
@@ -650,10 +861,9 @@
           ctx.clearRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
 
-          // WebP supports alpha transparency and keeps localStorage compact
-          let dataUrl = canvas.toDataURL("image/webp", 0.88);
+          let dataUrl = canvas.toDataURL("image/webp", 0.84);
           if (!dataUrl.startsWith("data:image/webp")) {
-            dataUrl = canvas.toDataURL("image/png");
+            dataUrl = canvas.toDataURL("image/jpeg", 0.85);
           }
           resolve(dataUrl);
         };
@@ -682,13 +892,13 @@
 
   async function applyImageFileToItem(itemId, file) {
     try {
-      const optimizedDataUrl = await optimizeImageFile(file, 640);
+      const optimizedDataUrl = await optimizeImageFile(file, 520);
       const item = state.items.find(i => i.id === itemId);
       if (!item) return;
       item.image = optimizedDataUrl;
-      saveState();
+      await saveState();
       renderItems();
-      showToast(`🖼️ Kép feltöltve: ${item.name}`);
+      showToast(`🖼️ Kép feltöltve és mentve: ${item.name}`);
     } catch (err) {
       showToast(`⚠️ Hiba a kép feldolgozásakor: ${err.message}`);
     }
@@ -727,25 +937,25 @@
     openModal("image-url-modal");
   }
 
-  function saveImageUrlForm(e) {
+  async function saveImageUrlForm(e) {
     e.preventDefault();
     const itemId = document.getElementById("url-modal-item-id").value;
     const val = document.getElementById("url-modal-input").value.trim();
     const item = state.items.find(i => i.id === itemId);
     if (!item) return;
     item.image = val;
-    saveState();
+    await saveState();
     renderItems();
     closeModal("image-url-modal");
     showToast(val ? `🔗 Kép útvonal mentve: ${item.name}` : `Kép törölve: ${item.name}`);
   }
 
-  function removeItemImage(itemId, event) {
+  async function removeItemImage(itemId, event) {
     if (event) event.stopPropagation();
     const item = state.items.find(i => i.id === itemId);
     if (!item) return;
     item.image = "";
-    saveState();
+    await saveState();
     renderItems();
     showToast(`🗑 Kép eltávolítva: ${item.name}`);
   }
@@ -1117,7 +1327,7 @@
             <div class="pedestal-placeholder">
               ${silhouetteSvg}
               <div class="pedestal-hint">Kattints vagy húzz ide képet (PNG/JPG/WEBP)</div>
-              <div class="pedestal-subhint">Automatikusan optimalizálja és elmenti a böngésző</div>
+              <div class="pedestal-subhint">Automatikusan optimalizálja és elmenti a fiókodba</div>
             </div>
           </div>
         `;
@@ -1191,18 +1401,17 @@
     showToast(item.collected ? `✓ Megszerezve: ${item.name}` : `↺ Visszaállítva: ${item.name}`);
   }
 
-  function deleteItem(id) {
+  async function deleteItem(id) {
     const idx = state.items.findIndex(i => i.id === id);
     if (idx === -1) return;
     const removed = state.items.splice(idx, 1)[0];
-    saveState();
+    await saveState();
     renderProgress();
     renderCategoryTabs();
     renderItems();
     showToast(`🗑 Törölve: ${removed.name}`);
   }
 
-  // Modal Controls
   function openModal(id) {
     document.getElementById(id).classList.add("open");
   }
@@ -1259,7 +1468,7 @@
 
     if (fileInput.files && fileInput.files[0]) {
       try {
-        finalImage = await optimizeImageFile(fileInput.files[0], 640);
+        finalImage = await optimizeImageFile(fileInput.files[0], 520);
       } catch (err) {
         showToast("⚠️ Képfeldolgozási hiba, a tárgy kép nélkül mentve.");
       }
@@ -1267,8 +1476,9 @@
       finalImage = urlInputVal;
     }
 
+    const itemId = editId || "custom-" + Date.now();
     const payload = {
-      id: editId || "custom-" + Date.now(),
+      id: itemId,
       name: document.getElementById("f-name").value.trim(),
       subtitle: document.getElementById("f-subtitle").value.trim(),
       category: document.getElementById("f-category").value,
@@ -1293,14 +1503,13 @@
       showToast(`+ Hozzáadva: ${payload.name}`);
     }
 
-    saveState();
+    await saveState();
     renderProgress();
     renderCategoryTabs();
     renderItems();
     closeModal("item-modal");
   }
 
-  // JSON Import / Export
   function openJsonModal() {
     const exportObj = {
       items: state.items,
@@ -1325,7 +1534,7 @@
     }
   }
 
-  function importJson(replaceAll) {
+  async function importJson(replaceAll) {
     const raw = document.getElementById("json-textarea").value.trim();
     if (!raw) return;
 
@@ -1352,7 +1561,7 @@
         showToast(`+ ${normalized.length} új elem hozzáfűzve!`);
       }
 
-      saveState();
+      await saveState();
       renderProgress();
       renderPlanner();
       renderCategoryTabs();
@@ -1367,16 +1576,18 @@
     openModal("reset-modal");
   }
 
-  function confirmReset() {
-    localStorage.removeItem(STORAGE_KEY);
+  async function confirmReset() {
+    state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    state.stats = JSON.parse(JSON.stringify(DEFAULT_STATS));
     state.activeCategory = "Összes";
     state.sourceFilter = "all";
     state.statusFilter = "all";
     state.searchQuery = "";
     state.activePreset = "lv150";
     state.weaponHybrid = false;
+    state.plannerCollapsed = false;
     state.blessings = { scadu: 0, ash: 0 };
-    loadState();
+    await saveState();
     document.getElementById("search-input").value = "";
     document.querySelectorAll("#source-pills .status-pill").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.source === "all");
@@ -1404,5 +1615,4 @@
     });
   });
 
-  loadState();
-  renderAll();
+  initAuthAndApp();

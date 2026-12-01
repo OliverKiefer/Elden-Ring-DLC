@@ -1,15 +1,68 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Elden Ring: Shadow of the Erdtree — Faith Build &amp; Item Tracker</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
+<!-- Tarnished Authentication Gate (Login / Register) -->
+<div class="auth-gate" id="auth-gate">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="eyebrow">✦ Shadow of the Erdtree ✦</div>
+      <h2>Tarnished Fiók</h2>
+      <p>Jelentkezz be vagy regisztrálj, hogy minden tárgyad, pipád, statod és feltöltött képed biztonságban megmaradjon holnapra is.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Bejelentkezés</button>
+      <button type="button" class="auth-tab" id="tab-register" onclick="switchAuthMode('register')">Regisztráció</button>
+    </div>
+
+    <div class="auth-error" id="auth-error"></div>
+
+    <!-- Login Form -->
+    <form class="auth-form" id="login-form" onsubmit="handleLoginSubmit(event)">
+      <div class="form-group">
+        <label for="login-email">E-mail cím</label>
+        <input type="email" id="login-email" required placeholder="tarnished@landsbetween.hu" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Jelszó</label>
+        <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <label class="auth-remember">
+        <input type="checkbox" id="login-remember" checked>
+        <span>Maradjak bejelentkezve (másnap automatikusan beléptet)</span>
+      </label>
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.72rem;">⚔️ Belépés a Trackerbe</button>
+    </form>
+
+    <!-- Register Form -->
+    <form class="auth-form" id="register-form" style="display: none;" onsubmit="handleRegisterSubmit(event)">
+      <div class="form-group">
+        <label for="reg-username">Tarnished / Felhasználónév</label>
+        <input type="text" id="reg-username" required placeholder="pl. MessmerSlayer" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="reg-email">E-mail cím</label>
+        <input type="email" id="reg-email" required placeholder="tarnished@landsbetween.hu" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Jelszó (minimum 4 karakter)</label>
+        <input type="password" id="reg-password" required minlength="4" placeholder="Válassz egy jelszót" autocomplete="new-password">
+      </div>
+      <label class="auth-remember">
+        <input type="checkbox" id="reg-remember" checked>
+        <span>Maradjak bejelentkezve ezen az eszközön</span>
+      </label>
+      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.72rem;">✦ Fiók létrehozása és belépés</button>
+    </form>
+
+    <!-- Saved Accounts Quick Selector -->
+    <div class="saved-accounts-box" id="saved-accounts-box" style="display: none;">
+      <div class="saved-accounts-title">Mentett fiókok ezen az eszközön</div>
+      <div id="saved-accounts-list"></div>
+    </div>
+
+    <div style="margin-top: 1rem; text-align: center;">
+      <button type="button" class="btn btn-sm" style="width: 100%; opacity: 0.85;" onclick="continueAsGuest()">Folytatás vendégként (helyi böngésző mentéssel)</button>
+    </div>
+  </div>
+</div>
 
 <!-- Hidden Global File Input for Quick Card Image Upload -->
 <input type="file" id="global-image-input" accept="image/*" style="display: none;" onchange="handleGlobalImageSelected(event)">
@@ -17,6 +70,23 @@
 <div class="container">
   <!-- Header & Live Dashboard -->
   <header class="header-panel">
+    <!-- Logged-in User Profile & Sync Bar -->
+    <div class="user-profile-bar">
+      <div class="user-identity">
+        <div class="user-crest" id="user-crest">T</div>
+        <div class="user-details">
+          <span class="user-display-name" id="user-display-name">Tarnished</span>
+          <span class="user-email-label" id="user-email-label">Betöltés...</span>
+        </div>
+      </div>
+
+      <div class="sync-controls">
+        <span class="sync-badge" id="sync-status-badge">✓ Automatikusan mentve</span>
+        <button type="button" class="btn btn-sm" onclick="manualForceSave()">💾 Mentés most</button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="logoutUser()">⎋ Kijelentkezés</button>
+      </div>
+    </div>
+
     <div class="header-top">
       <div class="title-group">
         <div class="eyebrow">✦ Elden Ring: Shadow of the Erdtree ✦</div>
@@ -24,16 +94,16 @@
         <p class="subtitle">Pure Faith / Incantation Build (Prophet) — Minden tárgykártyán dedikált képtartó kerettel (kattints vagy húzz rá képet).</p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-primary" onclick="openItemModal()">+ Új tárgy hozzáadása</button>
-        <button class="btn" onclick="openJsonModal()">⇄ JSON Import / Export</button>
-        <button class="btn btn-danger" onclick="openResetModal()">↺ Alaphelyzetbe állítás</button>
+        <button type="button" class="btn btn-primary" onclick="openItemModal()">+ Új tárgy hozzáadása</button>
+        <button type="button" class="btn" onclick="openJsonModal()">⇄ JSON Import / Export</button>
+        <button type="button" class="btn btn-danger" onclick="openResetModal()">↺ Alaphelyzetbe állítás</button>
       </div>
     </div>
 
     <div class="progress-wrapper">
       <div class="progress-meta">
         <span class="progress-label">Összesített Faith Build előrehaladás</span>
-        <span class="progress-stats" id="overall-progress-text">0 / 25 megszerezve (0%)</span>
+        <span class="progress-stats" id="overall-progress-text">0 / 18 megszerezve (0%)</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="overall-progress-bar"></div>
@@ -336,6 +406,3 @@
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
-<script src="js/js.js"></script>
-</body>
-</html>
