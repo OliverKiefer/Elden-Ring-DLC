@@ -1,13 +1,16 @@
 // ============================================================================
 // 1. ÚJ: FIREBASE KONFIGURÁCIÓ — IDE ILLESZD BE A SAJÁT FIREBASE KULCSAIDAT!
 // ============================================================================
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBfq1V1FTuVtkFG2IjgHb-nTzUDfaZHqyk",
+  authDomain: "elden-ring-dlc-90760.firebaseapp.com",
+  projectId: "elden-ring-dlc-90760",
+  storageBucket: "elden-ring-dlc-90760.firebasestorage.app",
+  messagingSenderId: "419716639279",
+  appId: "1:419716639279:web:a338402343b5285132f4da",
+  measurementId: "G-1W30MP1W8N"
 };
 
 const CATEGORIES = [
