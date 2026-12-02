@@ -16,7 +16,12 @@
     <div class="auth-brand">
       <div class="eyebrow">✦ Shadow of the Erdtree ✦</div>
       <h2>Tarnished Fiók</h2>
-      <p>Jelentkezz be vagy regisztrálj, hogy minden tárgyad, pipád, statod és feltöltött képed biztonságban megmaradjon holnapra is.</p>
+      <p>Jelentkezz be vagy regisztrálj, hogy PC-n és telefonon is ugyanazokat a statokat, pipákat és feltöltött képeket lásd.</p>
+    </div>
+
+    <!-- ÚJ: Figyelmeztetés, ha még nincs beírva a FIREBASE_CONFIG a js/js.js fájlba -->
+    <div class="cloud-banner" id="cloud-config-banner" style="display: none;">
+      ⚠️ <strong>Helyi mód aktív:</strong> A <code>js/js.js</code> elején még nincs kitöltve a <code>FIREBASE_CONFIG</code>. Amíg nem írod be a saját Firebase kulcsaidat, az adatok csak ezen az egy eszközön mentődnek!
     </div>
 
     <div class="auth-tabs">
@@ -40,7 +45,7 @@
         <input type="checkbox" id="login-remember" checked>
         <span>Maradjak bejelentkezve (másnap automatikusan beléptet)</span>
       </label>
-      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.72rem;">⚔️ Belépés a Trackerbe</button>
+      <button type="submit" class="btn btn-primary" id="login-submit-btn" style="width: 100%; padding: 0.72rem;">⚔️ Belépés a Trackerbe</button>
     </form>
 
     <!-- Register Form -->
@@ -54,17 +59,18 @@
         <input type="email" id="reg-email" required placeholder="tarnished@landsbetween.hu" autocomplete="email">
       </div>
       <div class="form-group">
-        <label for="reg-password">Jelszó (minimum 4 karakter)</label>
-        <input type="password" id="reg-password" required minlength="4" placeholder="Válassz egy jelszót" autocomplete="new-password">
+        <!-- MÓDOSÍTOTT: Firebase minimum 6 karakteres jelszót kér -->
+        <label for="reg-password">Jelszó (minimum 6 karakter)</label>
+        <input type="password" id="reg-password" required minlength="6" placeholder="Válassz egy legalább 6 karakteres jelszót" autocomplete="new-password">
       </div>
       <label class="auth-remember">
         <input type="checkbox" id="reg-remember" checked>
         <span>Maradjak bejelentkezve ezen az eszközön</span>
       </label>
-      <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.72rem;">✦ Fiók létrehozása és belépés</button>
+      <button type="submit" class="btn btn-primary" id="reg-submit-btn" style="width: 100%; padding: 0.72rem;">✦ Fiók létrehozása és belépés</button>
     </form>
 
-    <!-- Saved Accounts Quick Selector -->
+    <!-- Saved Accounts Quick Selector (Helyi módhoz) -->
     <div class="saved-accounts-box" id="saved-accounts-box" style="display: none;">
       <div class="saved-accounts-title">Mentett fiókok ezen az eszközön</div>
       <div id="saved-accounts-list"></div>
@@ -418,6 +424,11 @@
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
+
+<!-- ÚJ: Firebase SDK-k (GitHub Pages felhőszinkronhoz) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="js/js.js"></script>
 </body>
 </html>

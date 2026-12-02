@@ -1591,3 +1591,29 @@
       border-color: var(--gold-border-strong);
       color: var(--gold-bright);
     }
+    /* ============================================================
+   ÚJ: FELHŐ SZINKRON ÉS FIGYELMEZTETŐ SÁV STÍLUSOK
+   ============================================================ */
+.cloud-banner {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid var(--gold-border-strong);
+  color: var(--gold-bright);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.cloud-banner code {
+  background: rgba(0, 0, 0, 0.45);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  color: #fff;
+}
+
+.sync-badge.local-warning {
+  background: rgba(212, 175, 55, 0.14);
+  border-color: var(--gold-border-strong);
+  color: var(--gold-bright);
+}
